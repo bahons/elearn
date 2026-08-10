@@ -1,0 +1,993 @@
+Да. Я бы делал не просто копию Kabi, а **MVP на основе его механики**, но с архитектурой, которую потом можно расширить до полноценного обучения арабскому и чтению Корана.
+
+У Kabi сейчас ядро довольно четкое: изучение букв, написание, puzzle, угадывание картинки и matching; приложение ориентировано на детей 3–5 лет и имеет 1M+ установок в Google Play. ([Google Play][1])
+
+## 1. Концепция MVP
+
+Рабочее название:
+
+**Kids Arabic / Kabi-like**
+
+Целевая аудитория:
+
+* дети 3–7 лет;
+* родители — как плательщики/контролирующие пользователи.
+
+Главная цепочка:
+
+```text
+Увидел букву
+      ↓
+Услышал букву
+      ↓
+Повторил
+      ↓
+Научился писать
+      ↓
+Закрепил игрой
+      ↓
+Получил награду ⭐
+      ↓
+Открыл следующую букву
+```
+
+Я бы **не добавлял авторизацию в первой версии**. Ребёнок должен открыть приложение и сразу начать заниматься.
+
+---
+
+# 2. Экраны MVP
+
+### Screen 1 — Splash
+
+```text
+          🌙
+
+       KIDS ARABIC
+
+    تعلم العربية للأطفال
+
+       ● ● ●
+```
+
+Функции:
+
+* logo animation;
+* загрузка локальных ресурсов;
+* проверка сохранённого прогресса;
+* переход в Home.
+
+---
+
+# 3. Home
+
+Главный экран должен быть максимально простым.
+
+```text
+┌─────────────────────────┐
+│ 👦 Ahmed       ⭐ 125    │
+│                         │
+│       مرحباً!           │
+│                         │
+│   📚 Learn              │
+│                         │
+│   ✏️ Writing            │
+│                         │
+│   🎮 Games              │
+│                         │
+│   🏆 Rewards            │
+└─────────────────────────┘
+```
+
+Но я бы сделал даже лучше — **одну большую кнопку "Continue"**:
+
+```text
+┌─────────────────────────┐
+│                         │
+│        🌳               │
+│      🐰 KABI            │
+│                         │
+│   Let's learn!          │
+│                         │
+│   ┌─────────────────┐   │
+│   │ ▶ CONTINUE      │   │
+│   └─────────────────┘   │
+│                         │
+│     ⭐⭐⭐              │
+└─────────────────────────┘
+```
+
+### Home содержит:
+
+* Continue;
+* текущий прогресс;
+* количество stars;
+* доступные разделы;
+* настройки;
+* родительскую зону.
+
+---
+
+# 4. Letter Map
+
+Это один из самых важных экранов.
+
+```text
+              Hijaiyah
+
+        ①        ②        ③
+
+       ا  →      ب  →      ت
+
+        ✓        🔒        🔒
+
+       ث        ج        ح
+
+       🔒       🔒       🔒
+```
+
+28 букв:
+
+```text
+ا ب ت ث ج ح خ
+د ذ ر ز س ش ص
+ض ط ظ ع غ ف ق
+ك ل م ن ه و ي
+```
+
+Каждая буква имеет состояние:
+
+```text
+LOCKED
+AVAILABLE
+LEARNING
+COMPLETED
+MASTERED
+```
+
+Например:
+
+```typescript
+type LetterStatus =
+  | 'locked'
+  | 'available'
+  | 'learning'
+  | 'completed'
+  | 'mastered';
+```
+
+---
+
+# 5. Letter Learning
+
+Нажали на `ب`.
+
+Экран:
+
+```text
+        ب
+
+        Ba
+
+     🔊 Listen
+
+   "Ba"
+
+ ┌─────────────────┐
+ │                 │
+ │      🐄         │
+ │                 │
+ │      بقرة       │
+ │                 │
+ └─────────────────┘
+
+       ←     →
+```
+
+### Анимация
+
+Сначала:
+
+```text
+ب
+```
+
+появляется с animation.
+
+Потом:
+
+```text
+بَ
+بِ
+بُ
+```
+
+Но для самого первого MVP я бы оставил только:
+
+**буква → произношение → картинка → повторить.**
+
+---
+
+# 6. Audio
+
+Это очень важная часть.
+
+При нажатии:
+
+🔊
+
+ребёнок слышит:
+
+> باء
+
+или короткое:
+
+> ب
+
+Нужны аудиофайлы:
+
+```text
+assets/audio/letters/
+    alif.mp3
+    ba.mp3
+    ta.mp3
+    ...
+```
+
+Не рекомендую на MVP делать TTS в реальном времени.
+
+Лучше **профессионально записанные аудио**.
+
+---
+
+# 7. Writing — самая интересная часть
+
+Это одна из главных фишек приложения.
+
+Экран:
+
+```text
+        Trace the letter
+
+             ب
+
+      ┌─────────────────┐
+      │                 │
+      │      · · ·      │
+      │    ·       ·    │
+      │                 │
+      │      START      │
+      │        ↓        │
+      │                 │
+      └─────────────────┘
+
+             ✏️
+```
+
+Ребёнок пальцем повторяет траекторию.
+
+Например:
+
+```text
+START ●────────────→
+                  ↓
+                  ●
+                  ↓
+              ────●
+```
+
+### React Native
+
+Для этого я бы использовал:
+
+**React Native Skia + Gesture Handler + Reanimated.**
+
+Не обычный `<View>`.
+
+Можно сделать:
+
+```typescript
+<Canvas>
+   <Path path={guidePath} />
+   <Path path={userPath} />
+</Canvas>
+```
+
+А затем вычислять:
+
+* начал ли ребёнок с правильной точки;
+* направление;
+* расстояние от траектории;
+* завершил ли stroke;
+* насколько хорошо написал.
+
+---
+
+# 8. Writing Result
+
+После написания:
+
+```text
+        Great job! 🎉
+
+             ب
+
+        ⭐ ⭐ ⭐
+
+        Excellent!
+
+    ┌────────────────┐
+    │ Try again      │
+    └────────────────┘
+
+    ┌────────────────┐
+    │ Next letter →  │
+    └────────────────┘
+```
+
+Оценку можно сделать:
+
+```text
+0–39%   → Try again
+40–69%  → Good
+70–89%  → Great
+90–100% → Perfect
+```
+
+Но **не надо наказывать ребёнка**.
+
+Лучше:
+
+```text
+⭐
+⭐⭐
+⭐⭐⭐
+```
+
+---
+
+# 9. Game 1 — Find the Letter
+
+Например:
+
+```text
+        Find ب
+
+             🐰
+
+     ┌─────┐ ┌─────┐
+     │ ت   │ │ ب   │
+     └─────┘ └─────┘
+
+     ┌─────┐
+     │ ث   │
+     └─────┘
+```
+
+Ребёнок нажимает `ب`.
+
+Правильно:
+
+```text
+🎉 Excellent!
+
+⭐ +10
+```
+
+Неправильно:
+
+```text
+Try again 😊
+```
+
+---
+
+# 10. Game 2 — Picture Guess
+
+Это непосредственно соответствует одной из механик Kabi. ([Google Play][1])
+
+Например:
+
+```text
+        Which starts with ب?
+
+          🐄      🐘      🐱
+
+          بقرة
+```
+
+Ребёнок выбирает картинку.
+
+---
+
+# 11. Game 3 — Matching
+
+```text
+      Match
+
+    ب       🐄
+
+    ت       🍎
+
+    ا       🐘
+```
+
+Ребёнок соединяет:
+
+```text
+ب ───────── 🐄
+```
+
+Можно сделать drag & drop.
+
+---
+
+# 12. Game 4 — Puzzle
+
+Например буква разбита на 3 части:
+
+```text
+        ب
+
+      ╱     ╲
+
+     ▄       ▄
+
+          ↓
+
+        ب
+```
+
+Ребёнок собирает букву.
+
+Для MVP можно сделать **не настоящий physics puzzle**, а drag элементов в правильные зоны.
+
+---
+
+# 13. Reward Screen
+
+После нескольких заданий:
+
+```text
+        🎉 Amazing!
+
+            🏆
+
+       You earned
+
+          ⭐ 30
+
+      ┌────────────┐
+      │   CONTINUE │
+      └────────────┘
+```
+
+Можно добавить:
+
+* stars;
+* trophies;
+* stickers;
+* персонажей.
+
+---
+
+# 14. Progress
+
+Родителю:
+
+```text
+My Progress
+
+Hijaiyah
+████████░░ 80%
+
+Letters
+24 / 28
+
+Writing
+18 / 28
+
+Games
+32 completed
+
+Stars
+⭐ 245
+```
+
+Но это уже можно спрятать в **Parent Zone**.
+
+---
+
+# 15. Parent Zone
+
+Обязательно сделать отдельный вход для родителей.
+
+Например:
+
+```text
+        Parent Zone
+
+       Hold for 3 sec
+
+          🔒
+```
+
+или простой математический вопрос:
+
+```text
+      4 + 7 = ?
+
+       [ 11 ]
+```
+
+Здесь:
+
+* прогресс;
+* настройки;
+* звук;
+* язык;
+* reset progress;
+* subscription;
+* privacy.
+
+---
+
+# 16. MVP: что реально сделать
+
+Я бы **не пытался сразу сделать все 28 букв × 5 игр**.
+
+Лучше:
+
+### Phase 1
+
+Только:
+
+```text
+ا
+ب
+ت
+ث
+```
+
+И для каждой:
+
+```text
+Learn
+ ↓
+Audio
+ ↓
+Writing
+ ↓
+Find Letter
+ ↓
+Matching
+ ↓
+Reward
+```
+
+То есть:
+
+**4 буквы × 2 игры + writing.**
+
+После этого уже масштабировать контент до 28 букв.
+
+Это позволит проверить UX и анимации, не потратив месяцы на создание контента.
+
+---
+
+# 17. Структура React Native
+
+Я бы сделал примерно так:
+
+```text
+src/
+│
+├── app/
+│   ├── navigation/
+│   └── providers/
+│
+├── screens/
+│   ├── Splash/
+│   ├── Home/
+│   ├── LetterMap/
+│   ├── LetterLearn/
+│   ├── LetterWriting/
+│   ├── GameFindLetter/
+│   ├── GameMatching/
+│   ├── GamePuzzle/
+│   ├── Reward/
+│   └── ParentZone/
+│
+├── components/
+│   ├── Button/
+│   ├── LetterCard/
+│   ├── ProgressBar/
+│   ├── StarCounter/
+│   ├── Character/
+│   └── AudioButton/
+│
+├── animations/
+│   ├── confetti/
+│   ├── stars/
+│   ├── characters/
+│   └── letters/
+│
+├── games/
+│   ├── findLetter/
+│   ├── matching/
+│   └── puzzle/
+│
+├── data/
+│   ├── letters.ts
+│   ├── games.ts
+│   └── lessons.ts
+│
+├── storage/
+│   └── progressStorage.ts
+│
+├── audio/
+│
+├── assets/
+│   ├── images/
+│   ├── audio/
+│   └── animations/
+│
+└── types/
+```
+
+---
+
+# 18. Модель данных
+
+На первом этапе **сервер вообще не нужен**.
+
+Локально:
+
+```typescript
+interface LetterProgress {
+  letterId: string;
+  learned: boolean;
+  writingScore: number;
+  gamesCompleted: number;
+  stars: number;
+}
+
+interface UserProgress {
+  letters: LetterProgress[];
+  totalStars: number;
+  trophies: number;
+}
+```
+
+Хранение:
+
+```text
+AsyncStorage
+```
+
+Позже:
+
+```text
+React Native
+      ↓
+ASP.NET Core API
+      ↓
+PostgreSQL
+```
+
+Это тебе особенно удобно, поскольку backend можно сделать на твоём привычном ASP.NET Core.
+
+---
+
+# 19. Content model
+
+Очень важно **не зашивать контент в компоненты**.
+
+Например:
+
+```typescript
+const letters = [
+  {
+    id: 'alif',
+    arabic: 'ا',
+    name: 'Alif',
+    audio: 'alif.mp3',
+    image: 'elephant.png',
+    word: 'فيل',
+  },
+  {
+    id: 'ba',
+    arabic: 'ب',
+    name: 'Ba',
+    audio: 'ba.mp3',
+    image: 'cow.png',
+    word: 'بقرة',
+  },
+];
+```
+
+Тогда один компонент:
+
+```text
+<LetterLearn letter={letter} />
+```
+
+работает для всех 28 букв.
+
+---
+
+# 20. Что использовать для анимации
+
+Я бы разделил так:
+
+| Задача       | Технология                   |
+| ------------ | ---------------------------- |
+| UI animation | Reanimated                   |
+| Swipe/drag   | Gesture Handler              |
+| Рисование    | Skia                         |
+| Confetti     | Reanimated/Lottie            |
+| Персонажи    | Lottie                       |
+| Простые SVG  | react-native-svg             |
+| Sound        | expo-av / другой audio layer |
+| Storage      | AsyncStorage                 |
+| Navigation   | React Navigation             |
+
+Если персонаж должен **ходить, прыгать, реагировать на действия ребёнка**, я бы рассмотрел **Rive** вместо большого количества Lottie-анимаций.
+
+---
+
+# 21. Самая важная часть — Art
+
+Технически приложение сделать несложно.
+
+**Сложность Kabi-подобного приложения — контент.**
+
+Нужны:
+
+```text
+🎨 Character design
+🎨 Backgrounds
+🎨 Buttons
+🎨 Letter illustrations
+🎨 Animals
+🎨 Writing paths
+🎨 Game elements
+🎵 Voice
+🎵 Sounds
+🎬 Animations
+```
+
+И здесь я бы не пытался делать всё стандартными React Native View.
+
+Например:
+
+```text
+             ☁️
+       ☁️           ☁️
+
+             🐰
+
+       "Excellent!"
+
+          ⭐ ⭐ ⭐
+
+       [ CONTINUE ]
+```
+
+должно выглядеть как **детская игра**, а не как обычное мобильное приложение.
+
+---
+
+# 22. Архитектура MVP
+
+```text
+                  React Native
+                       │
+       ┌───────────────┼────────────────┐
+       │               │                │
+    Lessons          Games           Progress
+       │               │                │
+       └───────────────┼────────────────┘
+                       │
+                 Local Storage
+                       │
+                AsyncStorage
+```
+
+А в версии 2:
+
+```text
+React Native
+     │
+     │ HTTPS
+     ▼
+ASP.NET Core API
+     │
+     ├── PostgreSQL
+     ├── S3/Cloud Storage
+     └── Admin Panel
+```
+
+---
+
+# 23. Admin Panel — обязательно заложить
+
+Даже если в MVP его не делать, модель должна позволять.
+
+Администратор должен потом создавать:
+
+```text
+Letter
+ ├── Arabic
+ ├── Name
+ ├── Audio
+ ├── Image
+ ├── Example word
+ └── Writing paths
+
+Game
+ ├── Type
+ ├── Question
+ ├── Answers
+ ├── Correct answer
+ ├── Image
+ └── Audio
+```
+
+Тогда тебе не придётся выпускать новую версию приложения для добавления нового урока.
+
+---
+
+# 24. Что я бы добавил сверх Kabi
+
+Вот здесь можно сделать продукт **сильнее оригинала**.
+
+### Kabi-подобная версия:
+
+```text
+Hijaiyah
+   ↓
+Games
+```
+
+### Наша версия:
+
+```text
+Hijaiyah
+   ↓
+Harakat
+   ↓
+Letters connection
+   ↓
+Syllables
+   ↓
+Words
+   ↓
+Iqro
+   ↓
+Quran reading
+```
+
+И получится уже не просто игра, а **полноценная система обучения чтению на арабском**.
+
+Исследования по gamification для Hijaiyah также поддерживают сочетание прогрессии, наград, аудио и tracing как полезную комбинацию для обучения детей. ([arXiv][2])
+
+---
+
+# 25. Конкретный MVP backlog
+
+Я бы разбил первую версию примерно так:
+
+### Sprint 1 — Foundation
+
+* [ ] React Native project
+* [ ] Navigation
+* [ ] Theme
+* [ ] Assets system
+* [ ] Audio system
+* [ ] Local storage
+* [ ] Progress model
+
+### Sprint 2 — Learning
+
+* [ ] Home
+* [ ] Letter Map
+* [ ] Letter Learn
+* [ ] Audio
+* [ ] 4 letters
+* [ ] Progress
+
+### Sprint 3 — Writing
+
+* [ ] Canvas
+* [ ] Touch tracking
+* [ ] Letter paths
+* [ ] Stroke validation
+* [ ] Score
+* [ ] Stars
+* [ ] Result animation
+
+### Sprint 4 — Games
+
+* [ ] Find Letter
+* [ ] Matching
+* [ ] Puzzle
+* [ ] Game result
+* [ ] Rewards
+
+### Sprint 5 — Polish
+
+* [ ] Character animations
+* [ ] Confetti
+* [ ] Sound effects
+* [ ] Loading
+* [ ] Error states
+* [ ] Android testing
+* [ ] iOS testing
+
+### MVP Result
+
+```text
+4 Hijaiyah letters
+       +
+Learn
+       +
+Listen
+       +
+Write
+       +
+2–3 games
+       +
+Stars
+       +
+Progress
+       +
+Animations
+```
+
+**И только после этого масштабировать 4 → 28 букв.**
+
+---
+
+## Мой вариант стека конкретно для тебя
+
+Учитывая твой текущий опыт, я бы делал:
+
+```text
+Mobile
+────────────────────────
+React Native
+TypeScript
+React Navigation
+Reanimated
+Gesture Handler
+Skia
+Lottie / Rive
+AsyncStorage
+
+
+Backend
+────────────────────────
+ASP.NET Core 9/10
+EF Core
+PostgreSQL
+JWT
+
+
+Admin
+────────────────────────
+Vue 3
+TypeScript
+PrimeVue
+
+
+Storage
+────────────────────────
+S3-compatible storage
+```
+
+И главное: **контент должен быть data-driven**, а не зашит в React Native.
+
+Если потом ты захочешь превратить это в полноценный продукт, можно добавить **Kabi Learn Arabic-подобный второй уровень**: слова, цвета, животные, числа, фразы и затем Iqro/Quran. Это даст намного больший потенциал, чем приложение только для 28 букв.
+
+[1]: https://play.google.com/store/apps/details?id=com.educastudio.marbelhijaiyah&utm_source=chatgpt.com "Kabi Learn Hijaiyah - Apps on Google Play"
+[2]: https://arxiv.org/abs/2602.03851?utm_source=chatgpt.com "Gamification-Based Learning Method for Hijaiyah Letters"
